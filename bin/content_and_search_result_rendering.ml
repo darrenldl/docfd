@@ -251,36 +251,35 @@ let render_grid
          let left_column_label =
            match render_mode with
            | `Page_num_only -> (
-               I.hcat
-                 [ I.strf ~attr:A.(fg lightyellow) "Page %d" displayed_page_num
-                 ; I.strf ": " ]
+               Some (I.strf ~attr:A.(fg lightyellow) "Page %d: " displayed_page_num)
              )
            | `Line_num_only -> (
-               I.hcat
-                 [ I.strf ~attr:A.(fg lightyellow) "%d" displayed_line_num
-                 ; I.strf ": " ]
+               Some (I.strf ~attr:A.(fg lightyellow) "%d: " displayed_line_num)
              )
            | `Page_and_line_num -> (
-               I.hcat
-                 [ I.strf ~attr:A.(fg lightyellow) "Page %d, %d"
-                     displayed_page_num
-                     displayed_line_num
-                 ; I.strf ": " ]
+               Some
+                 (I.strf ~attr:A.(fg lightyellow) "Page %d, %d: "
+                    displayed_page_num
+                    displayed_line_num)
              )
-           | `None -> (
-               I.void 0 1
-             )
+           | `None -> None
          in
-         let content_width = max 1 (width - I.width left_column_label) in
+         let content_width =
+           match left_column_label with
+           | None -> max 1 width
+           | Some label -> max 1 (width - I.width label)
+         in
          let content, rendered_lines_with_search_result_words =
            Text_block_rendering.of_cells ?underline ~width:content_width cells
          in
          ((rendered_line_count + I.height content,
            rendered_lines_with_search_result_words
            |> Int_set.map (fun x -> x + rendered_line_count)
-           |> Int_set.union rendered_lines_with_search_result_words_acc
-          ),
-          I.hcat [ left_column_label; content ])
+           |> Int_set.union rendered_lines_with_search_result_words_acc),
+          (match left_column_label with
+           | None -> content
+           | Some label -> I.hcat [ label; content ])
+         )
       )
       (0, Int_set.empty)
   in
