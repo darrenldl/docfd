@@ -496,7 +496,7 @@ module Top_pane = struct
           let images =
             Misc_utils.array_sub_seq
               ~start:search_result_selected
-              ~end_exc:(min result_count (search_result_selected + height))
+              ~end_exc:(min result_count (search_result_selected + height / 2))
               search_results
             |> Seq.map (Content_and_search_result_rendering.search_result
                           ~doc_id:(Document.doc_id document)
