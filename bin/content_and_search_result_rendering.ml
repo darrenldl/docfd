@@ -166,18 +166,19 @@ let word_grid_of_index
     { start_global_line_num = 0; data = [||] }
   ) else (
     let data =
-      OSeq.(start_global_line_num -- end_inc_global_line_num)
-      |> Seq.map (fun global_line_num ->
-          let data =
-            Index.words_of_global_line_num ~doc_id global_line_num
-            |> Dynarray.to_seq
-            |> Seq.map (fun word -> { word; typ = `Plain })
-            |> Array.of_seq
-          in
-          data
-        )
-      |> Array.of_seq
+      Array.make
+        (end_inc_global_line_num - start_global_line_num + 1)
+        [||]
     in
+    for i=0 to Array.length data - 1 do
+      let global_line_num = start_global_line_num + i in
+      let words = Index.words_of_global_line_num ~doc_id global_line_num in
+      let arr = Array.make (Dynarray.length words) { word = ""; typ = `Plain } in
+      Dynarray.iteri (fun i word ->
+          arr.(i) <- { word; typ = `Plain };
+        ) words;
+      data.(i) <- arr
+    done;
     { start_global_line_num; data }
   )
 
