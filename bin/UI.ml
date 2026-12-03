@@ -507,10 +507,11 @@ module Top_pane = struct
           in
           let pane =
             images
-            |> List.map (fun img ->
-                Nottui.Ui.atom Notty.I.(img <-> strf "")
+            |> CCList.flat_map (fun img ->
+                [ img; Notty.I.void 0 1 ]
               )
-            |> Nottui.Ui.vcat
+            |> Notty.I.vcat
+            |> Nottui.Ui.atom
           in
           let$ background = UI_base.full_term_sized_background in
           Nottui.Ui.join_z background pane
