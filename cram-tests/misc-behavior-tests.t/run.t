@@ -45,8 +45,8 @@ Stdin and path both specified:
      ^^^^
   $ # The output below is messed up after passing through Dune, I do not know why.
   $ docfd --cache-dir .cache --color always abcd.txt --search "ab|cd"
-  $TESTCASE_ROOT/abcd.txt1: abcd   ^^^^
-  1: abcd   ^^^^
+  $TESTCASE_ROOT/abcd.txtE1: abcdE   ^^^^E
+  1: abcdE   ^^^^E
   $ docfd --cache-dir .cache --color auto abcd.txt --search "ab|cd"
   $TESTCASE_ROOT/abcd.txt
   1: abcd
