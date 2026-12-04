@@ -246,22 +246,36 @@ let render_grid
       (fun (rendered_line_count, rendered_lines_with_search_result_words_acc) i cells ->
          let cells = Array.to_list cells in
          let global_line_num = grid.start_global_line_num + i in
-         let line_loc = Index.line_loc_of_global_line_num ~doc_id global_line_num in
-         let displayed_line_num = Index.Line_loc.line_num_in_page line_loc + 1 in
-         let displayed_page_num = Index.Line_loc.page_num line_loc + 1 in
+         let line_loc =
+           match render_mode with
+           | `None -> None
+           | _ -> Some (Index.line_loc_of_global_line_num ~doc_id global_line_num)
+         in
+         let displayed_line_num =
+           Option.map (fun line_loc ->
+               Index.Line_loc.line_num_in_page line_loc + 1
+             )
+             line_loc
+         in
+         let displayed_page_num =
+           Option.map (fun line_loc ->
+               Index.Line_loc.page_num line_loc + 1
+             )
+             line_loc
+         in
          let left_column_label =
            match render_mode with
            | `Page_num_only -> (
-               Some (I.strf ~attr:A.(fg lightyellow) "Page %d: " displayed_page_num)
+               Some (I.strf ~attr:A.(fg lightyellow) "Page %d: " (Option.get displayed_page_num))
              )
            | `Line_num_only -> (
-               Some (I.strf ~attr:A.(fg lightyellow) "%d: " displayed_line_num)
+               Some (I.strf ~attr:A.(fg lightyellow) "%d: " (Option.get displayed_line_num))
              )
            | `Page_and_line_num -> (
                Some
                  (I.strf ~attr:A.(fg lightyellow) "Page %d, %d: "
-                    displayed_page_num
-                    displayed_line_num)
+                    (Option.get displayed_page_num)
+                    (Option.get displayed_line_num))
              )
            | `None -> None
          in
