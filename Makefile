@@ -87,3 +87,12 @@ format :
 .PHONY : clean
 clean:
 	dune clean
+
+.PHONY: perf-record
+perf-record :
+	dune build @all
+	perf record -F 99 --call-graph dwarf,16384 ./_build/default/bin/docfd.exe
+
+.PHONY: perf-report
+perf-report :
+	perf script report flamegraph

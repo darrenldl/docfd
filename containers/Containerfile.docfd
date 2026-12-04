@@ -10,6 +10,7 @@ RUN apk add clang
 RUN apk add opam
 RUN apk add git
 RUN apk add python3
+RUN apk add perf
 
 # RUN ln -s $(which opam-2.2) /usr/local/bin/opam
 RUN opam --version
