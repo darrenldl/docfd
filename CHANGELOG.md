@@ -3,6 +3,7 @@
 ## 13.2.1
 
 - Fixed incorrect ordering of links in LINKS mode (issue [#26](https://github.com/darrenldl/docfd/issues/26))
+- Minor optimisations surrounding rendering
 
 ## 13.2.0
 
