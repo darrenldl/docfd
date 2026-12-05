@@ -769,29 +769,42 @@ let line_of_global_line_num ~doc_id x =
     |> String.concat ""
   )
 
-let line_loc_of_global_line_num ~doc_id global_line_num : Line_loc.t =
+let line_loc_of_global_line_num_map ~doc_id s : Line_loc.t Int_map.t =
   let open Sqlite3_pool in
-  if global_line_num >= global_line_count ~doc_id then (
-    invalid_arg "Index.line_loc_of_global_line_num: global_line_num out of range"
+  let global_line_count = global_line_count ~doc_id in
+  if Seq.exists (fun x -> x >= global_line_count) s then (
+    invalid_arg "Index.line_loc_of_global_line_num_map: global line num out of range"
   ) else (
-    let page_num, line_num_in_page =
-      with_db (fun db ->
-          step_stmt db
-            {|
+    let acc = ref Int_map.empty in
+    with_db (fun db ->
+        with_stmt db
+          {|
         SELECT page_num, line_num_in_page
         FROM line_info
         WHERE doc_id = @doc_id
         AND global_line_num = @global_line_num
         |}
-            ~names:[ ("@doc_id", INT doc_id)
-                   ; ("@global_line_num", INT (Int64.of_int global_line_num)) ]
-            (fun stmt ->
-               (Stmt.column_int stmt 0, Stmt.column_int stmt 1)
-            )
-        )
-    in
-    { Line_loc.page_num; line_num_in_page; global_line_num }
+          (fun stmt ->
+             Seq.iter (fun global_line_num ->
+                 Stmt.bind_names stmt [ ("@doc_id", INT doc_id)
+                                      ; ("@global_line_num", INT (Int64.of_int global_line_num)) ];
+                 Stmt.step stmt;
+                 let page_num = Stmt.column_int stmt 0 in
+                 let line_num_in_page = Stmt.column_int stmt 1 in
+                 let line_loc =
+                   { Line_loc.page_num; line_num_in_page; global_line_num }
+                 in
+                 acc := Int_map.add global_line_num line_loc !acc;
+               )
+               s
+          )
+      );
+    !acc
   )
+
+let line_loc_of_global_line_num ~doc_id global_line_num : Line_loc.t =
+  let m = line_loc_of_global_line_num_map ~doc_id (Seq.return global_line_num) in
+  Int_map.find global_line_num m
 
 let loc_of_pos_map ~doc_id pos_s : Loc.t Int_map.t =
   let open Sqlite3_pool in

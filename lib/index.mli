@@ -24,6 +24,8 @@ val line_of_global_line_num : doc_id:int64 -> int -> string
 
 val line_loc_of_global_line_num : doc_id:int64 -> int -> Line_loc.t
 
+val line_loc_of_global_line_num_map : doc_id:int64 -> int Seq.t -> Line_loc.t Int_map.t
+
 val loc_of_pos : doc_id:int64 -> int -> Loc.t
 
 val loc_of_pos_map : doc_id:int64 -> int Seq.t -> Loc.t Int_map.t
