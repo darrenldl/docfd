@@ -793,6 +793,7 @@ let line_loc_of_global_line_num_map ~doc_id s : Line_loc.t Int_map.t =
                    { Line_loc.page_num; line_num_in_page; global_line_num }
                  in
                  acc := Int_map.add global_line_num line_loc !acc;
+                 Stmt.reset stmt;
                )
                s
           )
@@ -833,6 +834,7 @@ let loc_of_pos_map ~doc_id pos_s : Loc.t Int_map.t =
                in
                let loc = { Loc.line_loc; pos_in_line } in
                acc := Int_map.add pos loc !acc;
+               Stmt.reset stmt;
              )
              pos_s
         )
