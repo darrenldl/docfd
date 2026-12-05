@@ -4,6 +4,7 @@
 
 - Fixed incorrect ordering of links in LINKS mode (issue [#26](https://github.com/darrenldl/docfd/issues/26))
 - Minor optimisations surrounding rendering
+- Index DB access optimisations to reduce UI lag
 
 ## 13.2.0
 
