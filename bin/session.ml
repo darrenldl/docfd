@@ -877,3 +877,5 @@ let should_keep_snapshot_state ~cur_ver i =
   (cur_ver - 3 <= i && i <= cur_ver + 3)
   ||
   (cur_ver - 15 <= i && i <= cur_ver && i mod 5 = 0)
+  ||
+  i = cur_ver
