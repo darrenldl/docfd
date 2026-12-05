@@ -176,9 +176,14 @@ let word_grid_of_index
         (end_inc_global_line_num - start_global_line_num + 1)
         [||]
     in
+    let m =
+      OSeq.(0 --^ Array.length data)
+      |> Seq.map (fun x -> start_global_line_num + x)
+      |> Index.words_of_global_line_num_map ~doc_id
+    in
     for i=0 to Array.length data - 1 do
       let global_line_num = start_global_line_num + i in
-      let words = Index.words_of_global_line_num ~doc_id global_line_num in
+      let words = Int_map.find global_line_num m in
       let arr = Array.make (Dynarray.length words) { word = ""; typ = `Plain } in
       Dynarray.iteri (fun i word ->
           arr.(i) <- { word; typ = `Plain };
@@ -578,15 +583,16 @@ let search_result
           let non_space_word_count =
             Search_result.search_phrase search_result
             |> Search_phrase.enriched_tokens
-            |> List.filter_map (fun token ->
+            |> List.to_seq
+            |> Seq.filter (fun token ->
                 match Search_phrase.Enriched_token.data token with
-                | `Explicit_spaces -> None
+                | `Explicit_spaces -> false
                 | `String s -> (
                     assert (word_is_not_space s);
-                    Some s
+                    true
                   )
               )
-            |> List.length
+            |> Seq.length
           in
           grab_additional_lines ~doc_id ~non_space_word_count x y
         ) else (
