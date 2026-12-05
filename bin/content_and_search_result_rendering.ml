@@ -250,6 +250,11 @@ let render_grid
     ?underline
     (grid : word_grid)
   : Notty.image =
+  let m =
+    OSeq.(0 --^ Array.length grid.data)
+    |> Seq.map (fun x -> x + grid.start_global_line_num)
+    |> Index.line_loc_of_global_line_num_map ~doc_id
+  in
   let (_rendered_line_count, rendered_lines_with_search_result_words), images =
     grid.data
     |> Array.to_list
@@ -260,7 +265,7 @@ let render_grid
          let line_loc =
            match render_mode with
            | `None -> None
-           | _ -> Some (Index.line_loc_of_global_line_num ~doc_id global_line_num)
+           | _ -> Some (Int_map.find global_line_num m)
          in
          let displayed_line_num =
            Option.map (fun line_loc ->
