@@ -661,42 +661,40 @@ let is_indexed ~doc_hash =
         )
     )
 
-let words_between_start_and_end_inc : doc_id:int64 -> int * int -> string Dynarray.t =
-  let lock = Eio.Mutex.create () in
-  let cache =
-    CCCache.lru ~eq:(fun (x0, y0, z0) (x1, y1, z1) ->
-        Int64.equal x0 x1
-        && Int.equal y0 y1
-        && Int.equal z0 z1
-      )
-      10240
-  in
-  fun ~doc_id (start, end_inc) ->
-    Eio.Mutex.use_rw ~protect:false lock (fun () ->
-        CCCache.with_cache cache (fun (doc_id, start, end_inc) ->
-            let open Sqlite3_pool in
-            let acc = Dynarray.create () in
-            with_db (fun db ->
-                iter_stmt db
-                  {|
+let words_between_start_and_end_inc_map ~(doc_id : int64) (s : (int * int) Seq.t) : string Dynarray.t Int_int_map.t =
+  let open Sqlite3_pool in
+  let acc = ref Int_int_map.empty in
+  with_db (fun db ->
+      with_stmt db
+        {|
     SELECT p.word_id
     FROM position p
     WHERE p.doc_id = @doc_id
     AND p.pos BETWEEN @start AND @end_inc
     ORDER BY p.pos
     |}
-                  ~names:[ ("@doc_id", INT doc_id)
-                         ; ("@start", INT (Int64.of_int start))
-                         ; ("@end_inc", INT (Int64.of_int end_inc))
-                         ]
-                  (fun data ->
-                     Dynarray.add_last acc (Data.to_int_exn data.(0))
-                  );
-              );
-            Word_db.words_of_ids (Dynarray.to_seq acc)
-          )
-          (doc_id, start, end_inc)
-      )
+        (fun stmt ->
+           Seq.iter (fun (start, end_inc) ->
+               let word_ids = Dynarray.create () in
+               Stmt.bind_names stmt [ ("@doc_id", INT doc_id)
+                                    ; ("@start", INT (Int64.of_int start))
+                                    ; ("@end_inc", INT (Int64.of_int end_inc))
+                                    ];
+               Stmt.iter stmt (fun data ->
+                   Dynarray.add_last word_ids (Data.to_int_exn data.(0))
+                 );
+               Stmt.reset stmt;
+               let words = Word_db.words_of_ids (Dynarray.to_seq word_ids) in
+               acc := Int_int_map.add (start, end_inc) words !acc;
+             )
+             s
+        );
+    );
+  !acc
+
+let words_between_start_and_end_inc ~doc_id x : string Dynarray.t =
+  let m = words_between_start_and_end_inc_map ~doc_id (Seq.return x) in
+  Int_int_map.find x m
 
 let words_of_global_line_num : doc_id:int64 -> int -> string Dynarray.t =
   let lock = Eio.Mutex.create () in
