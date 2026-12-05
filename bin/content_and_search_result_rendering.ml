@@ -133,8 +133,14 @@ let start_and_end_inc_global_line_num_of_search_result
   match Search_result.found_phrase search_result with
   | [] -> failwith "unexpected case"
   | l -> (
+      let m =
+        l
+        |> List.to_seq
+        |> Seq.map (fun Search_result.{ pos; _ } -> pos)
+        |> Index.loc_of_pos_map ~doc_id
+      in
       List.fold_left (fun s_e Search_result.{ pos; _ } ->
-          let loc = Index.loc_of_pos ~doc_id pos in
+          let loc = Int_map.find pos m in
           let line_loc = Index.Loc.line_loc loc in
           let global_line_num = Index.Line_loc.global_line_num line_loc in
           match s_e with
@@ -188,8 +194,13 @@ let mark_in_word_grid
     (positions : int list)
   : unit =
   let grid_end_inc_global_line_num = grid.start_global_line_num + Array.length grid.data - 1 in
+  let m =
+    positions
+    |> List.to_seq
+    |> Index.loc_of_pos_map ~doc_id
+  in
   List.iter (fun pos ->
-      let loc = Index.loc_of_pos ~doc_id pos in
+      let loc = Int_map.find pos m in
       let line_loc = Index.Loc.line_loc loc in
       let global_line_num = Index.Line_loc.global_line_num line_loc in
       if grid.start_global_line_num <= global_line_num
