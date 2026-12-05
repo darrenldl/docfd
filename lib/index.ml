@@ -696,42 +696,49 @@ let words_between_start_and_end_inc ~doc_id x : string Dynarray.t =
   let m = words_between_start_and_end_inc_map ~doc_id (Seq.return x) in
   Int_int_map.find x m
 
-let words_of_global_line_num : doc_id:int64 -> int -> string Dynarray.t =
-  let lock = Eio.Mutex.create () in
-  let cache =
-    CCCache.lru ~eq:(fun (x0, y0) (x1, y1) ->
-        Int64.equal x0 x1 && Int.equal y0 y1)
-      10240
-  in
-  fun ~doc_id x ->
-    Eio.Mutex.use_rw ~protect:false lock (fun () ->
-        CCCache.with_cache cache (fun (doc_id, x) ->
-            let open Sqlite3_pool in
-            if x >= global_line_count ~doc_id then (
-              invalid_arg "Index.words_of_global_line_num: global_line_num out of range"
-            ) else (
-              let start, end_inc =
-                with_db (fun db ->
-                    step_stmt db
-                      {|
+let words_of_global_line_num_map ~doc_id s : string Dynarray.t Int_map.t =
+  let open Sqlite3_pool in
+  let global_line_count = global_line_count ~doc_id in
+  if Seq.exists (fun x -> x >= global_line_count) s then (
+    invalid_arg "Index.words_of_global_line_num_map: global line num out of range"
+  ) else (
+    let start_and_end_inc_of_global_line_num = ref Int_map.empty in
+    with_db (fun db ->
+        with_stmt db
+          {|
         SELECT start_pos, end_inc_pos
         FROM line_info
         WHERE doc_id = @doc_id
         AND global_line_num = @x
         |}
-                      ~names:[ ("@doc_id", INT doc_id)
-                             ; ("@x", INT (Int64.of_int x))
-                             ]
-                      (fun stmt ->
-                         (Stmt.column_int stmt 0, Stmt.column_int stmt 1)
-                      )
-                  )
-              in
-              words_between_start_and_end_inc ~doc_id (start, end_inc)
-            )
+          (fun stmt ->
+             Seq.iter (fun x ->
+                 Stmt.bind_names stmt [ ("@doc_id", INT doc_id)
+                                      ; ("@x", INT (Int64.of_int x))
+                                      ];
+                 Stmt.step stmt;
+                 let start = Stmt.column_int stmt 0 in
+                 let end_inc = Stmt.column_int stmt 1 in
+                 Stmt.reset stmt;
+                 start_and_end_inc_of_global_line_num :=
+                   Int_map.add x (start, end_inc) !start_and_end_inc_of_global_line_num;
+               ) s
           )
-          (doc_id, x)
-      )
+      );
+    let m =
+      !start_and_end_inc_of_global_line_num
+      |> Int_map.to_seq
+      |> Seq.map (fun (_line_num, (start, end_inc)) -> (start, end_inc))
+      |> words_between_start_and_end_inc_map ~doc_id
+    in
+    Int_map.map (fun (start, end_inc) ->
+        Int_int_map.find (start, end_inc) m)
+      !start_and_end_inc_of_global_line_num
+  )
+
+let words_of_global_line_num ~doc_id x : string Dynarray.t =
+  let m = words_of_global_line_num_map ~doc_id (Seq.return x) in
+  Int_map.find x m
 
 let words_of_page_num ~doc_id x : string Dynarray.t =
   let open Sqlite3_pool in

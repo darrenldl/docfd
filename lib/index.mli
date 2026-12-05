@@ -20,6 +20,8 @@ end
 
 val words_of_global_line_num : doc_id:int64 -> int -> string Dynarray.t
 
+val words_of_global_line_num_map : doc_id:int64 -> int Seq.t -> string Dynarray.t Int_map.t
+
 val line_of_global_line_num : doc_id:int64 -> int -> string
 
 val line_loc_of_global_line_num : doc_id:int64 -> int -> Line_loc.t
