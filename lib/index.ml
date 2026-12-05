@@ -793,12 +793,12 @@ let line_loc_of_global_line_num ~doc_id global_line_num : Line_loc.t =
     { Line_loc.page_num; line_num_in_page; global_line_num }
   )
 
-let loc_of_pos ~doc_id pos : Loc.t =
+let loc_of_pos_map ~doc_id pos_s : Loc.t Int_map.t =
   let open Sqlite3_pool in
-  let pos_in_line, global_line_num, page_num, line_num_in_page =
-    with_db (fun db ->
-        step_stmt db
-          {|
+  let acc = ref Int_map.empty in
+  with_db (fun db ->
+      with_stmt db
+        {|
       SELECT
         @pos - start_pos,
         global_line_num,
@@ -808,18 +808,29 @@ let loc_of_pos ~doc_id pos : Loc.t =
       WHERE doc_id = @doc_id
       AND @pos BETWEEN start_pos AND end_inc_pos
       |}
-          ~names:[ ("@doc_id", INT doc_id)
-                 ; ("@pos", INT (Int64.of_int pos)) ]
-          (fun stmt ->
-             (Stmt.column_int stmt 0,
-              Stmt.column_int stmt 1,
-              Stmt.column_int stmt 2,
-              Stmt.column_int stmt 3)
-          )
-      )
-  in
-  let line_loc = { Line_loc.page_num; line_num_in_page; global_line_num } in
-  { line_loc; pos_in_line }
+        (fun stmt ->
+           Seq.iter (fun pos ->
+               Stmt.bind_names stmt [ ("@doc_id", INT doc_id)
+                                    ; ("@pos", INT (Int64.of_int pos)) ];
+               Stmt.step stmt;
+               let pos_in_line = Stmt.column_int stmt 0 in
+               let global_line_num = Stmt.column_int stmt 1 in
+               let page_num = Stmt.column_int stmt 2 in
+               let line_num_in_page = Stmt.column_int stmt 3 in
+               let line_loc =
+                 { Line_loc.page_num; line_num_in_page; global_line_num }
+               in
+               let loc = { Loc.line_loc; pos_in_line } in
+               acc := Int_map.add pos loc !acc;
+             )
+             pos_s
+        )
+    );
+  !acc
+
+let loc_of_pos ~doc_id pos : Loc.t =
+  let m = loc_of_pos_map ~doc_id (Seq.return pos) in
+  Int_map.find pos m
 
 let max_pos ~doc_id =
   let open Sqlite3_pool in

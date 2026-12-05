@@ -26,6 +26,8 @@ val line_loc_of_global_line_num : doc_id:int64 -> int -> Line_loc.t
 
 val loc_of_pos : doc_id:int64 -> int -> Loc.t
 
+val loc_of_pos_map : doc_id:int64 -> int Seq.t -> Loc.t Int_map.t
+
 val max_pos : doc_id:int64 -> int
 
 val words_of_page_num : doc_id:int64 -> int -> string Dynarray.t
