@@ -502,6 +502,7 @@ let worker_fiber pool =
           )
       )
   in
+  let ewma_ns = ref None in
   while true do
     Ping.wait worker_ping;
     (* Note that this is a best-effort implementation of trailing-edge
@@ -528,21 +529,47 @@ let worker_fiber pool =
        there has not actually been enough time passed since arrival of
        r1 to satisfy the debounce interval for r1.
     *)
-    let time_since_last_request =
+    let time_since_last_request_ns =
       Mtime.span
         (Atomic.get last_request_timestamp)
         (Mtime_clock.now ())
+      |> Mtime.to_uint64_ns
+    in
+    let debounce_interval =
+    if
+        time_since_last_request_ns
+        ~than:Params.session_manager_request_debounce_reset_interval
+    then (
+      ewma_request_interval := None;
+      Params.session_manager_request_starting_debounce_interval
+    ) else (
+      let ewma =
+      match !ewma_request_interval with
+      | None -> time_since_last_request
+      | Some old_ewma -> (
+        let old_ewma = Mtime.to_uint64_ns old_ewma in
+        let time_since_last = Mtime.to_uint64_ns time_since_last_request in
+        let ewma =
+          Int64.div
+          (Int64.add
+          (Int64.mul 6L time_since_last)
+          (Int64.mul 4L old_ewma))
+          10L
+        in
+        Mtime.Span.of_uint64_ns ewma
+      )
+      in
+      Mtime.Span.(ewma
+    )
     in
     if
       Mtime.Span.is_shorter
         time_since_last_request
-        ~than:Params.session_manager_request_debounce_interval
+        ~than:debounce_interval
     then (
       let clock = Eio.Stdenv.mono_clock (UI_base.eio_env ()) in
       let sleep_duration_s =
-        Mtime.Span.abs_diff
-          time_since_last_request
-          Params.session_manager_request_debounce_interval
+        Mtime.Span.abs_diff time_since_last_request debounce_interval
         |> Mtime.Span.add Params.session_manager_request_debounce_wait_buffer
         |> Mtime.Span.to_float_ns
         |> (fun x -> x /. 1_000_000_000.0)
