@@ -533,45 +533,45 @@ let worker_fiber pool =
       Mtime.span
         (Atomic.get last_request_timestamp)
         (Mtime_clock.now ())
-      |> Mtime.to_uint64_ns
+      |> Mtime.Span.to_uint64_ns
     in
-    let debounce_interval =
-    if
+    let debounce_interval_ns =
+      if
         time_since_last_request_ns
-        ~than:Params.session_manager_request_debounce_reset_interval
-    then (
-      ewma_request_interval := None;
-      Params.session_manager_request_starting_debounce_interval
-    ) else (
-      let ewma =
-      match !ewma_request_interval with
-      | None -> time_since_last_request
-      | Some old_ewma -> (
-        let old_ewma = Mtime.to_uint64_ns old_ewma in
-        let time_since_last = Mtime.to_uint64_ns time_since_last_request in
-        let ewma =
-          Int64.div
-          (Int64.add
-          (Int64.mul 6L time_since_last)
-          (Int64.mul 4L old_ewma))
-          10L
+        >
+        Params.session_manager_request_debounce_reset_interval_ns
+      then (
+        ewma_ns := None;
+        Params.session_manager_request_min_debounce_interval_ns
+      ) else (
+        let ewma_ns' =
+          match !ewma_ns with
+          | None -> time_since_last_request_ns
+          | Some old_ewma_ns -> (
+              Int64.div
+                (Int64.add
+                   (Int64.mul 6L time_since_last_request_ns)
+                   (Int64.mul 4L old_ewma_ns))
+                10L
+            )
         in
-        Mtime.Span.of_uint64_ns ewma
+        ewma_ns := Some ewma_ns';
+        Int64.max
+          Params.session_manager_request_min_debounce_interval_ns
+          ewma_ns'
       )
-      in
-      Mtime.Span.(ewma
-    )
     in
     if
-      Mtime.Span.is_shorter
-        time_since_last_request
-        ~than:debounce_interval
+      time_since_last_request_ns
+      <
+      debounce_interval_ns
     then (
       let clock = Eio.Stdenv.mono_clock (UI_base.eio_env ()) in
       let sleep_duration_s =
-        Mtime.Span.abs_diff time_since_last_request debounce_interval
-        |> Mtime.Span.add Params.session_manager_request_debounce_wait_buffer
-        |> Mtime.Span.to_float_ns
+        Int64.abs
+          (Int64.sub time_since_last_request_ns debounce_interval_ns)
+        |> Int64.add Params.session_manager_request_debounce_wait_buffer_ns
+        |> Int64.to_float
         |> (fun x -> x /. 1_000_000_000.0)
       in
       Eio.Time.Mono.sleep clock sleep_duration_s;

@@ -347,11 +347,17 @@ let last_modified_format_string =
 
 let blink_on_duration : Mtime.span = Mtime.Span.(140 * ms)
 
-let session_manager_request_starting_debounce_interval_ns = Mtime.Span.(200 * ms)
+let session_manager_request_min_debounce_interval_ns =
+  Mtime.Span.(200 * ms)
+  |> Mtime.Span.to_uint64_ns
 
-let session_manager_request_debounce_reset_interval_ns = Mtime.Span.(1000 * ms)
+let session_manager_request_debounce_reset_interval_ns =
+  Mtime.Span.(1000 * ms)
+  |> Mtime.Span.to_uint64_ns
 
-let session_manager_request_debounce_wait_buffer = Mtime.Span.(5 * ms)
+let session_manager_request_debounce_wait_buffer_ns =
+  Mtime.Span.(5 * ms)
+  |> Mtime.Span.to_uint64_ns
 
 let clipboard_copy_cmd_and_args =
   match os_typ with
