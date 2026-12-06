@@ -550,15 +550,17 @@ let worker_fiber pool =
           | Some old_ewma_ns -> (
               Int64.div
                 (Int64.add
-                   (Int64.mul 6L time_since_last_request_ns)
-                   (Int64.mul 4L old_ewma_ns))
+                   (Int64.mul 8L time_since_last_request_ns)
+                   (Int64.mul 2L old_ewma_ns))
                 10L
             )
         in
         ewma_ns := Some ewma_ns';
         Int64.max
           Params.session_manager_request_min_debounce_interval_ns
-          ewma_ns'
+          (Int64.div
+             (Int64.mul 12L ewma_ns')
+             10L)
       )
     in
     if
