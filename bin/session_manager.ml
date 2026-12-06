@@ -520,8 +520,8 @@ let worker_fiber pool =
        Suppose there are two requests (submit_*_req), r0, r1, with the following sequencing of events:
        - r0 arrives
        - worker wakes up
-       - worker retrieves time_since_last_request
-       - worker begins cycle as the time_since_last_request >= session_manager_request_debounce_interval
+       - worker computes time_since_last_request_ns
+       - worker begins cycle as time_since_last_request_ns >= debounce_interval_ns
        - r1 arrives, and overwrites r0's request contents
        - worker begins reading request contents from cells
 
