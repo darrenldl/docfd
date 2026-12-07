@@ -910,18 +910,7 @@ let term' : unit -> Notty_unix.Term.t = term
 
 let ui_loop ~quit ~term root =
   let renderer = Nottui.Renderer.make () in
-  let root =
-    let$ root = root in
-    root
-    (* |> Nottui.Ui.event_filter (fun x ->
-        match x with
-        | `Key (`Escape, []) -> (
-            Lwd.set quit true;
-            `Handled
-          )
-        | _ -> `Unhandled
-       ) *)
-  in
+  let root = Lwd.observe root in
   let rec loop () =
     if not (Lwd.peek quit) then (
       let (term_width, term_height) = Notty_unix.Term.size (term' ()) in
@@ -934,7 +923,7 @@ let ui_loop ~quit ~term root =
         ~timeout:0.05
         ~renderer
         term
-        (Lwd.observe @@ root);
+        root;
       Eio.Fiber.yield ();
       (match !Vars.overlay_follow_up_action with
        | None -> ()
@@ -944,7 +933,7 @@ let ui_loop ~quit ~term root =
              ~timeout:0.01
              ~renderer
              term
-             (Lwd.observe @@ root);
+             root;
            Vars.overlay_follow_up_action := None;
            f ();
          ));
