@@ -556,11 +556,20 @@ let worker_fiber pool =
             )
         in
         ewma_ns := Some ewma_ns';
-        Int64.max
+        let use_adaptive_debouncing =
+          Atomic.get UI_base.Vars.ewma_rendering_time_ns
+          >
+          Params.ui_rendering_lag_threshold_ns
+        in
+        if use_adaptive_debouncing then (
+          Int64.max
+            Params.session_manager_request_min_debounce_interval_ns
+            (Int64.div
+               (Int64.mul 12L ewma_ns')
+               10L)
+        ) else (
           Params.session_manager_request_min_debounce_interval_ns
-          (Int64.div
-             (Int64.mul 12L ewma_ns')
-             10L)
+        )
       )
     in
     if

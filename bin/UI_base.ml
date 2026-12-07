@@ -112,6 +112,8 @@ module Vars = struct
   let index_of_link_selected = Lwd.var 0
 
   let index_of_script_selected = Lwd.var 0
+
+  let ewma_rendering_time_ns = Atomic.make 0L
 end
 
 let reset_content_view_offset () =
@@ -918,12 +920,25 @@ let ui_loop ~quit ~term root =
       if term_width <> prev_term_width || term_height <> prev_term_height then (
         Lwd.set Vars.term_width_height (term_width, term_height)
       );
+      let start = Mtime_clock.now () in
       Nottui_unix.step
         ~process_event:true
-        ~timeout:0.05
+        ~timeout:Params.nottui_step_timeout_float_s
         ~renderer
         term
         root;
+      let stop = Mtime_clock.now () in
+      let rendering_time_ns =
+        Mtime.span start stop
+        |> Mtime.Span.to_uint64_ns
+      in
+      let old_ewma_rendering_time_ns = Atomic.get Vars.ewma_rendering_time_ns in
+      Atomic.set Vars.ewma_rendering_time_ns
+        (Int64.div
+           (Int64.add
+              (Int64.mul 4L rendering_time_ns)
+              (Int64.mul 6L old_ewma_rendering_time_ns))
+           10L);
       Eio.Fiber.yield ();
       (match !Vars.overlay_follow_up_action with
        | None -> ()

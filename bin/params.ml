@@ -359,6 +359,16 @@ let session_manager_request_debounce_wait_buffer_ns =
   Mtime.Span.(5 * ms)
   |> Mtime.Span.to_uint64_ns
 
+let nottui_step_timeout_ms = 50
+
+let nottui_step_timeout_float_s =
+  Int.to_float nottui_step_timeout_ms /. 1000.0
+
+let ui_rendering_lag_threshold_ns =
+  let x = (nottui_step_timeout_ms * 11) / 10 in
+  Mtime.Span.(x * ms)
+  |> Mtime.Span.to_uint64_ns
+
 let clipboard_copy_cmd_and_args =
   match os_typ with
   | `Darwin -> Some ("pbcopy", [||])
