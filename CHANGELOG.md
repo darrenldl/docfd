@@ -3,11 +3,12 @@
 ## 13.2.1
 
 - Fixed incorrect ordering of links in LINKS mode (issue [#26](https://github.com/darrenldl/docfd/issues/26))
-- Switched to adaptive search/filter input debouncing based on EWMA of input
-  intervals
-    - This prevents UI lag caused by search/filter cancellation chains, which
-      were triggered in previous versions when search/filter input intervals
-      (slightly) pass the static debounce interval repeatedly
+- Switched to conditional adaptive search/filter input debouncing based on EWMA
+  of input intervals
+    - Adaptive input debouncing activates when rendering takes too long
+    - This prevents persistent UI lag caused by search/filter cancellation
+      chains, which were triggered in previous versions when search/filter
+      input intervals (slightly) pass the static debounce interval repeatedly
 - Minor optimisations surrounding rendering
 - Minor index DB access optimisations to reduce UI lag
 - Minor fix on session snapshot pruning logic to avoid removing active snapshot
