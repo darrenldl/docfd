@@ -11,7 +11,6 @@
       input intervals (slightly) pass the static debounce interval repeatedly
 - Minor optimisations surrounding rendering
 - Minor index DB access optimisations to reduce UI lag
-- Minor fix on session snapshot pruning logic to avoid removing active snapshot
 
 ## 13.2.0
 
