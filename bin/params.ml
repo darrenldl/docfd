@@ -348,7 +348,7 @@ let last_modified_format_string =
 let blink_on_duration : Mtime.span = Mtime.Span.(140 * ms)
 
 let session_manager_request_min_debounce_interval_ns =
-  Mtime.Span.(200 * ms)
+  Mtime.Span.(100 * ms)
   |> Mtime.Span.to_uint64_ns
 
 let session_manager_request_debounce_reset_interval_ns =
@@ -359,13 +359,16 @@ let session_manager_request_debounce_wait_buffer_ns =
   Mtime.Span.(5 * ms)
   |> Mtime.Span.to_uint64_ns
 
+let adaptive_input_debouncing_cooldown_span =
+  Mtime.Span.(5 * s)
+
 let nottui_step_timeout_ms = 50
 
 let nottui_step_timeout_float_s =
   Int.to_float nottui_step_timeout_ms /. 1000.0
 
 let ui_rendering_lag_threshold_ns =
-  let x = (nottui_step_timeout_ms * 11) / 10 in
+  let x = (nottui_step_timeout_ms * 12) / 10 in
   Mtime.Span.(x * ms)
   |> Mtime.Span.to_uint64_ns
 

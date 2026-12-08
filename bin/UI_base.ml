@@ -113,7 +113,7 @@ module Vars = struct
 
   let index_of_script_selected = Lwd.var 0
 
-  let ewma_rendering_time_ns = Atomic.make 0L
+  let use_adaptive_input_debouncing_until = Atomic.make (Mtime_clock.now ())
 end
 
 let reset_content_view_offset () =
@@ -932,13 +932,13 @@ let ui_loop ~quit ~term root =
         Mtime.span start stop
         |> Mtime.Span.to_uint64_ns
       in
-      let old_ewma_rendering_time_ns = Atomic.get Vars.ewma_rendering_time_ns in
-      Atomic.set Vars.ewma_rendering_time_ns
-        (Int64.div
-           (Int64.add
-              (Int64.mul 4L rendering_time_ns)
-              (Int64.mul 6L old_ewma_rendering_time_ns))
-           10L);
+      if rendering_time_ns >= Params.ui_rendering_lag_threshold_ns then (
+        Atomic.set Vars.use_adaptive_input_debouncing_until
+          (Option.get
+             (Mtime.add_span
+                (Mtime_clock.now ())
+                Params.adaptive_input_debouncing_cooldown_span))
+      );
       Eio.Fiber.yield ();
       (match !Vars.overlay_follow_up_action with
        | None -> ()

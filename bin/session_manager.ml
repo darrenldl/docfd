@@ -529,10 +529,11 @@ let worker_fiber pool =
        there has not actually been enough time passed since arrival of
        r1 to satisfy the debounce interval for r1.
     *)
+    let now = Mtime_clock.now () in
     let time_since_last_request_ns =
       Mtime.span
         (Atomic.get last_request_timestamp)
-        (Mtime_clock.now ())
+        now
       |> Mtime.Span.to_uint64_ns
     in
     let debounce_interval_ns =
@@ -556,12 +557,11 @@ let worker_fiber pool =
             )
         in
         ewma_ns := Some ewma_ns';
-        let use_adaptive_debouncing =
-          Atomic.get UI_base.Vars.ewma_rendering_time_ns
-          >
-          Params.ui_rendering_lag_threshold_ns
-        in
-        if use_adaptive_debouncing then (
+        if
+          Mtime.is_earlier
+            now
+            ~than:(Atomic.get UI_base.Vars.use_adaptive_input_debouncing_until)
+        then (
           Int64.max
             Params.session_manager_request_min_debounce_interval_ns
             (Int64.div
