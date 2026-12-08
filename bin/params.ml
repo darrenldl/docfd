@@ -348,7 +348,7 @@ let last_modified_format_string =
 let blink_on_duration : Mtime.span = Mtime.Span.(140 * ms)
 
 let session_manager_request_min_debounce_interval_ns =
-  Mtime.Span.(100 * ms)
+  Mtime.Span.(10 * ms)
   |> Mtime.Span.to_uint64_ns
 
 let session_manager_request_debounce_reset_interval_ns =
