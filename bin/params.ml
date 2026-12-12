@@ -18,6 +18,8 @@ let max_file_tree_scan_depth = ref default_max_file_tree_scan_depth
 
 let preview_line_count = 5
 
+let preview_title_max_height = 2
+
 let default_tokens_per_search_scope_level = 100
 
 let tokens_per_search_scope_level = ref default_tokens_per_search_scope_level

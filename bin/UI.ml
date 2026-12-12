@@ -335,7 +335,8 @@ module Top_pane = struct
             )
           |> List.of_seq
         in
-        I.vcat preview_line_images
+        let img = I.vcat preview_line_images in
+        I.vcrop 0 (max 0 (I.height img - Params.preview_line_count)) img
       in
       let path_highlights =
         match input_mode with
@@ -390,10 +391,13 @@ module Top_pane = struct
         | None ->
           I.void 0 1
         | Some title -> (
-            title
-            |> Tokenization.tokenize ~drop_spaces:false
-            |> List.of_seq
-            |> Content_and_search_result_rendering.Text_block_rendering.of_words ~attr ~width
+            let img =
+              title
+              |> Tokenization.tokenize ~drop_spaces:false
+              |> List.of_seq
+              |> Content_and_search_result_rendering.Text_block_rendering.of_words ~attr ~width
+            in
+            I.vcrop 0 (max 0 (I.height img - Params.preview_title_max_height)) img
           )
       in
       match input_mode with
