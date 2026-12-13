@@ -1128,6 +1128,7 @@ module Bottom_pane = struct
         [
           [
             { label = "Enter/Esc"; msg = "exit SEARCH" };
+            { label = "Ctrl+V"; msg = "paste from clipboard" };
           ];
           empty_row;
           empty_row;
@@ -1138,6 +1139,7 @@ module Bottom_pane = struct
           [
             { label = "Enter/Esc"; msg = "exit FILTER" };
             { label = "Tab"; msg = "autocomplete" };
+            { label = "Ctrl+V"; msg = "paste from clipboard" };
           ];
         ]
       in
@@ -1146,6 +1148,7 @@ module Bottom_pane = struct
           [
             { label = "Enter"; msg = "confirm answer" };
             { label = "Tab"; msg = "autocomplete" };
+            { label = "Ctrl+V"; msg = "paste from clipboard" };
             { label = "Esc"; msg = "cancel" };
           ];
           empty_row;
@@ -1358,6 +1361,7 @@ module Bottom_pane = struct
           [
             { label = "Enter"; msg = "pin to top" };
             { label = "↑/↓"; msg = "select" };
+            { label = "Ctrl+V"; msg = "paste from clipboard" };
           ];
           [
             { label = "Esc"; msg = "exit" };

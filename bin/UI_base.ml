@@ -360,6 +360,15 @@ let edit_field
               `Handled
             )
         )
+      | (`ASCII 'V', [`Ctrl]) -> (
+          let left = String.sub text 0 pos in
+          let right = String.sub text pos (String.length text - pos) in
+          let clipboard_text = Clipboard.get_string () in
+          on_change
+            (String.concat "" [ left; clipboard_text; right ],
+             pos + (String.length clipboard_text));
+          `Handled
+        )
       | (_, [`Ctrl]) as x -> (
           match on_ctrl_prefixed with
           | None -> `Unhandled

@@ -391,3 +391,17 @@ let clipboard_copy_cmd_and_args =
           )
       )
     )
+
+let clipboard_paste_cmd_and_args =
+  match os_typ with
+  | `Darwin -> Some ("pbpaste", [||])
+  | `Linux -> (
+      match Sys.getenv_opt "XDG_SESSION_TYPE" with
+      | None -> None
+      | Some s -> (
+          match String.lowercase_ascii s with
+          | "x11" -> Some ("xclip", [| "-sel"; "clip"; "-o" |])
+          | "wayland" -> Some ("wl-paste", [|"-n"|])
+          | _ -> None
+        )
+    )

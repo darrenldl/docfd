@@ -1,7 +1,8 @@
 # Changelog
 
-## 13.2.1
+## 13.3.0
 
+- Added `Ctrl`+`V` clipboard paste support for input text fields in general
 - Fixed incorrect ordering of links in LINKS mode (issue [#26](https://github.com/darrenldl/docfd/issues/26))
 - Switched to conditional adaptive search/filter input debouncing based on EWMA
   of input intervals

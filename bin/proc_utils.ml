@@ -64,3 +64,15 @@ let pipe_to_command (f : out_channel -> unit) command args =
   f oc;
   Out_channel.flush oc;
   Out_channel.close oc
+
+let pipe_from_command (f : in_channel -> unit) command args =
+  if not (command_exists command) then (
+    exit_with_error_msg
+      (Fmt.str "command %s not found" command)
+  );
+  let ic =
+    Unix.open_process_args_in
+      command (Array.append [|command|] args)
+  in
+  f ic;
+  In_channel.close ic
