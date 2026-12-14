@@ -1359,13 +1359,11 @@ module Bottom_pane = struct
       let path_fuzzy_rank_grid =
         [
           [
-            { label = "Enter"; msg = "pin to top" };
+            { label = "Enter/Esc"; msg = "exit PATH-FUZZY-RANK" };
             { label = "↑/↓"; msg = "select" };
             { label = "Ctrl+V"; msg = "paste from clipboard" };
           ];
-          [
-            { label = "Esc"; msg = "exit" };
-          ];
+          empty_row;
           empty_row;
         ]
       in
