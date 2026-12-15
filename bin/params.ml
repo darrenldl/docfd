@@ -278,7 +278,7 @@ let home_dir =
   | None -> (
       Misc_utils.exit_with_error_msg "environment variable HOME is not set";
     )
-  | Some home -> home
+  | Some home -> Misc_utils.normalize_path_to_absolute home
 
 let xdg_data_home =
   match os_typ with
