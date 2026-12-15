@@ -72,7 +72,6 @@ let run pool ~init_state (t : t) : (Session.Snapshot.t Dynarray.t, string) resul
              Dynarray.add_last snapshots snapshot;
              state
            )
-
       )
       init_state
       t.commands
