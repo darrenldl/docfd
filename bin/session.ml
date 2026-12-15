@@ -716,15 +716,37 @@ end
 let run_command pool (command : Command.t) (st : State.t) : (Command.t * State.t) option =
   let open State in
   let reset_focus_list st = { st with focus_list = [] } in
+  let config_dir = Filename.dirname (Option.get !Params.config_path) in
+  let home_dir = Params.home_dir in
+  let path_for_document (s : string) =
+    match CCString.chop_prefix ~pre:Params.Config_file_tokens.home s with
+    | Some rest -> home_dir ^ rest
+    | None -> (
+        match CCString.chop_prefix ~pre:Params.Config_file_tokens.config_dir s with
+        | Some rest -> config_dir ^ rest
+        | None -> s
+      )
+  in
+  let path_for_command (s : string) =
+    match CCString.chop_prefix ~pre:home_dir s with
+    | Some rest -> Params.Config_file_tokens.home ^ rest
+    | None -> (
+        match CCString.chop_prefix ~pre:config_dir s with
+        | Some rest -> Params.Config_file_tokens.config_dir ^ rest
+        | None -> s
+      )
+  in
   match command with
   | `Mark path -> (
-      Some (command, mark (`Path path) st)
+      Some (`Mark (path_for_command path),
+            mark (`Path (path_for_document path)) st)
     )
   | `Mark_listed -> (
       Some (command, mark `Usable st)
     )
   | `Unmark path -> (
-      Some (command, unmark (`Path path) st)
+      Some (`Unmark (path_for_command path),
+            unmark (`Path (path_for_document path)) st)
     )
   | `Unmark_listed -> (
       Some (command, unmark `Usable st)
@@ -733,10 +755,12 @@ let run_command pool (command : Command.t) (st : State.t) : (Command.t * State.t
       Some (command, unmark `All st)
     )
   | `Drop s -> (
-      Some (command, drop (`Path s) st)
+      Some (`Drop (path_for_command s),
+            drop (`Path (path_for_document s)) st)
     )
   | `Drop_all_except s -> (
-      Some (command, drop (`All_except s) st)
+      Some (`Drop_all_except (path_for_command s),
+            drop (`All_except (path_for_document s)) st)
     )
   | `Drop_marked -> (
       Some (command, drop `Marked st)
@@ -754,8 +778,8 @@ let run_command pool (command : Command.t) (st : State.t) : (Command.t * State.t
       Some (command, narrow_search_scope_to_level ~level st)
     )
   | `Focus path -> (
-      let focus_list = path :: st.focus_list in
-      Some (command, { st with focus_list })
+      let focus_list = (path_for_document path) :: st.focus_list in
+      Some (`Focus (path_for_command path), { st with focus_list })
     )
   | `Sort (sort_by, sort_by_no_score) -> (
       let st = reset_focus_list st in
