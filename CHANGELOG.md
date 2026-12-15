@@ -3,6 +3,10 @@
 ## 13.3.0
 
 - Added `Ctrl`+`V` clipboard paste support for input text fields in general
+- Added command normalization pass to rewrite the prefix of a path to
+  `<CONFIG_DIR>` or `<HOME>` when applicable
+    - This makes scripts easier to use across different working
+      directories and easier to transport to another home directory, machine, etc
 - Fixed incorrect ordering of links in LINKS mode (issue [#26](https://github.com/darrenldl/docfd/issues/26))
 - Switched to conditional adaptive search/filter input debouncing based on EWMA
   of input intervals
