@@ -18,12 +18,12 @@ Sleep 1s
 Type "/"
 Type "fuzz search"
 Enter
-Sleep 1s
+Sleep 2s
 
 Type "f"
 Type "path-fuzzy:readme"
 Enter
-Sleep 1s
+Sleep 2s
 
 Enter
 Sleep 1s
