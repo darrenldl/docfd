@@ -716,14 +716,18 @@ end
 let run_command pool (command : Command.t) (st : State.t) : (Command.t * State.t) option =
   let open State in
   let reset_focus_list st = { st with focus_list = [] } in
-  let config_dir = Filename.dirname (Option.get !Params.config_path) in
+  let config_dir = Option.map Filename.dirname !Params.config_path in
   let home_dir = Params.home_dir in
   let path_for_document (s : string) =
     match CCString.chop_prefix ~pre:Params.Config_file_tokens.home s with
     | Some rest -> home_dir ^ rest
     | None -> (
-        match CCString.chop_prefix ~pre:Params.Config_file_tokens.config_dir s with
-        | Some rest -> config_dir ^ rest
+        match config_dir with
+        | Some config_dir -> (
+            match CCString.chop_prefix ~pre:Params.Config_file_tokens.config_dir s with
+            | Some rest -> config_dir ^ rest
+            | None -> s
+          )
         | None -> s
       )
   in
@@ -731,8 +735,12 @@ let run_command pool (command : Command.t) (st : State.t) : (Command.t * State.t
     match CCString.chop_prefix ~pre:home_dir s with
     | Some rest -> Params.Config_file_tokens.home ^ rest
     | None -> (
-        match CCString.chop_prefix ~pre:config_dir s with
-        | Some rest -> Params.Config_file_tokens.config_dir ^ rest
+        match config_dir with
+        | Some config_dir -> (
+            match CCString.chop_prefix ~pre:config_dir s with
+            | Some rest -> Params.Config_file_tokens.config_dir ^ rest
+            | None -> s
+          )
         | None -> s
       )
   in
