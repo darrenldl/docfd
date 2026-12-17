@@ -370,9 +370,13 @@ let nottui_step_timeout_float_s =
   Int.to_float nottui_step_timeout_ms /. 1000.0
 
 let ui_rendering_lag_threshold_ns =
-  let x = (nottui_step_timeout_ms * 12) / 10 in
-  Mtime.Span.(x * ms)
-  |> Mtime.Span.to_uint64_ns
+  let x =
+    Mtime.Span.(nottui_step_timeout_ms * ms)
+    |> Mtime.Span.to_uint64_ns
+  in
+  Int64.div
+    (Int64.mul x 12L)
+    10L
 
 let clipboard_copy_cmd_and_args =
   match os_typ with
