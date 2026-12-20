@@ -1190,9 +1190,11 @@ module Bottom_pane = struct
             { label = "Enter"; msg = "open" };
             { label = "↑/↓"; msg = "select" };
             { label = "Ctrl+X"; msg = "delete" };
+            { label = "Ctrl+V"; msg = "paste from clipboard" };
+          ];
+          [
             { label = "Esc"; msg = "cancel" };
           ];
-          empty_row;
           empty_row;
         ]
       in
