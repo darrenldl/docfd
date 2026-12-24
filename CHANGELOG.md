@@ -1,5 +1,10 @@
 # Changelog
 
+## 13.3.1
+
+- Minor fix for `--open-with` help message to make clear that it accepts a
+  comma separated list of extensions, not just one extension
+
 ## 13.3.0
 
 - Added `Ctrl`+`V` clipboard paste support for input text fields in general
