@@ -532,9 +532,10 @@ let open_with_arg_name = "open-with"
 let open_with_arg =
   let doc =
     Fmt.str "Specify custom command CMD for
-opening files with file extension EXT.
-May be specified multiple times.
-Leading dots of EXT are removed.
+opening files with a matching file extension in EXTS.
+EXTS is a comma separated list of extensions.
+--%s may be specified multiple times.
+Leading dots of each extension in EXTS are removed.
 LAUNCH_MODE specifies how the command should be
 executed:
 `terminal` - for commands which Docfd
@@ -549,14 +550,17 @@ CMD may contain the following placeholders:
 {line_num} - line number (not available in PDF),
 {search_word} - most unique word of the page
 (PDF only, useful for passing to PDF viewers as search term).
-Examples: \"pdf:detached='okular --page {page_num} --find {search_word} {path}'\",
-\"txt:terminal='nano +{line_num} {path}'\".
+Examples: \"--%s pdf:detached='okular --page {page_num} --find {search_word} {path}'\",
+\"--%s txt:terminal='nano +{line_num} {path}'\".
 "
+      open_with_arg_name
+      open_with_arg_name
+      open_with_arg_name
   in
   Arg.(
     value
     & opt_all string []
-    & info [ open_with_arg_name ] ~doc ~docv:"EXT:LAUNCH_MODE=CMD"
+    & info [ open_with_arg_name ] ~doc ~docv:"EXTS:LAUNCH_MODE=CMD"
   )
 
 let files_with_match_arg_name = "files-with-match"
