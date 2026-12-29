@@ -31,7 +31,7 @@ lock:
 
 .PHONY: opam-file
 opam-file:
-	dune build docfd.opam
+	dune build @opam
 
 .PHONY: release-build
 release-build : opam-file
