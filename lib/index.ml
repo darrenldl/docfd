@@ -1551,6 +1551,22 @@ let word_freq_counts ~doc_ids : (string * int) list =
       let chunk, rest = take n l [] in
       chunk :: chunks n rest
   in
+  let is_whitespace_word s =
+    let len = String.length s in
+    let rec loop i saw =
+      if i >= len then saw
+      else
+        let d = String.get_utf_8_uchar s i in
+        if not (Uchar.utf_decode_is_valid d) then false
+        else
+          let u = Uchar.utf_decode_uchar d in
+          if Uucp.White.is_white_space u then
+            loop (i + Uchar.utf_decode_length d) true
+          else
+            false
+    in
+    loop 0 false
+  in
   match doc_ids with
   | [] -> []
   | _ -> (
@@ -1579,7 +1595,7 @@ let word_freq_counts ~doc_ids : (string * int) list =
                 (fun data ->
                    let word = Data.to_string_exn data.(0) in
                    let count = Data.to_int_exn data.(1) in
-                   if not (String.for_all (fun c -> c = ' ' || c = '\t' || c = '\n' || c = '\r') word) then (
+                   if not (is_whitespace_word word) then (
                      let prev = Option.value ~default:0 (Hashtbl.find_opt tbl word) in
                      Hashtbl.replace tbl word (prev + count)
                    )
