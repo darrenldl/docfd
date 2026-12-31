@@ -126,3 +126,5 @@ module State : sig
 end
 
 val links : doc_id:int64 -> Link.t array
+
+val word_freq_counts : unit -> (string * int) list

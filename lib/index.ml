@@ -1537,3 +1537,27 @@ let links ~doc_id : Link.t array =
         );
     );
   Dynarray.to_array acc
+
+let word_freq_counts () : (string * int) list =
+  let open Sqlite3_pool in
+  with_db (fun db ->
+      fold_stmt db
+        {|
+    SELECT word.word, COUNT(*)
+    FROM position
+    JOIN word ON word.id = position.word_id
+    GROUP BY position.word_id
+    ORDER BY COUNT(*) DESC, word.word ASC
+    |}
+        (fun acc data ->
+           let word = Data.to_string_exn data.(0) in
+           let count = Data.to_int_exn data.(1) in
+           if String.for_all (fun c -> c = ' ' || c = '\t' || c = '\n' || c = '\r') word then (
+             acc
+           ) else (
+             (word, count) :: acc
+           )
+        )
+        []
+      |> List.rev
+    )

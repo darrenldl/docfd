@@ -54,3 +54,7 @@ Stdin and path both specified:
   
   1: abcd
      ^^^^
+
+--list-indexed-words:
+  $ docfd --cache-dir .cache-words --list-indexed-words abcd.txt
+  1 abcd

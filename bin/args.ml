@@ -464,6 +464,18 @@ let list_scripts_arg =
     & info [ list_scripts_arg_name ] ~doc
   )
 
+let list_indexed_words_arg_name = "list-indexed-words"
+
+let list_indexed_words_arg =
+  let doc =
+    "Print a word frequency table of indexed documents."
+  in
+  Arg.(
+    value
+    & flag
+    & info [ list_indexed_words_arg_name ] ~doc
+  )
+
 let paths_from_arg_name = "paths-from"
 
 let paths_from_arg =
@@ -653,6 +665,7 @@ let check
     ~script
     ~index_only
     ~list_scripts
+    ~list_indexed_words
     ~paths_from
     ~print_files_with_match
     ~print_files_without_match
@@ -753,8 +766,15 @@ let check
   if index_only && list_scripts then (
     cannot_be_used_together index_only_arg_name list_scripts_arg_name
   );
+  if index_only && list_indexed_words then (
+    cannot_be_used_together index_only_arg_name list_indexed_words_arg_name
+  );
+  if list_scripts && list_indexed_words then (
+    cannot_be_used_together list_scripts_arg_name list_indexed_words_arg_name
+  );
   check_early_exit_arg ~enabled:index_only ~arg_name:index_only_arg_name;
   check_early_exit_arg ~enabled:list_scripts ~arg_name:list_scripts_arg_name;
+  check_early_exit_arg ~enabled:list_indexed_words ~arg_name:list_indexed_words_arg_name;
   (match print_files_with_match, print_files_without_match, print_links with
    | true, true, _ -> (
        cannot_be_used_together
@@ -857,6 +877,7 @@ let check
     || print_links
     || index_only
     || list_scripts
+    || list_indexed_words
   in
   let start_with_arg_check ~arg_name =
     if non_interactive then (

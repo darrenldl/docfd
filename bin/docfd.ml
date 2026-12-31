@@ -508,6 +508,7 @@ let run
     (start_with_script : string option)
     (script : string option)
     (list_scripts : bool)
+    (list_indexed_words : bool)
     (paths_from : string list)
     (globs : string list)
     (single_line_globs : string list)
@@ -540,6 +541,7 @@ let run
     ~script
     ~index_only
     ~list_scripts
+    ~list_indexed_words
     ~paths_from
     ~print_files_with_match
     ~print_files_without_match
@@ -858,6 +860,14 @@ let run
     )
   |> Session_manager.update_starting_state;
   if index_only then (
+    clean_up ();
+    exit 0
+  );
+  if list_indexed_words then (
+    Index.word_freq_counts ()
+    |> List.iter (fun (word, count) ->
+        Printf.printf "%d %s\n" count word
+      );
     clean_up ();
     exit 0
   );
@@ -1492,6 +1502,7 @@ let cmd ~eio_env ~sw =
      $ start_with_script_arg
      $ script_arg
      $ list_scripts_arg
+     $ list_indexed_words_arg
      $ paths_from_arg
      $ glob_arg
      $ single_line_glob_arg
