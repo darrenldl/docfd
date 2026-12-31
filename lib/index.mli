@@ -127,4 +127,4 @@ end
 
 val links : doc_id:int64 -> Link.t array
 
-val word_freq_counts : unit -> (string * int) list
+val word_freq_counts : doc_ids:int64 list -> (string * int) list

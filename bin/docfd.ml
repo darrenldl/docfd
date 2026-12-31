@@ -864,7 +864,15 @@ let run
     exit 0
   );
   if list_indexed_words then (
-    Index.word_freq_counts ()
+    let doc_ids =
+      Session_manager.lock_with_view (fun view ->
+          Session.Snapshot.state_exn view.cur_snapshot
+          |> Session.State.all_documents
+          |> Seq.map Document.doc_id
+          |> List.of_seq
+        )
+    in
+    Index.word_freq_counts ~doc_ids
     |> List.iter (fun (word, count) ->
         Printf.printf "%d %s\n" count word
       );

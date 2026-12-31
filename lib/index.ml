@@ -1538,26 +1538,42 @@ let links ~doc_id : Link.t array =
     );
   Dynarray.to_array acc
 
-let word_freq_counts () : (string * int) list =
+let word_freq_counts ~doc_ids : (string * int) list =
   let open Sqlite3_pool in
-  with_db (fun db ->
-      fold_stmt db
-        {|
+  match doc_ids with
+  | [] -> []
+  | _ -> (
+      let placeholders =
+        doc_ids
+        |> List.mapi (fun i _ -> Fmt.str "@d%d" i)
+        |> String.concat ","
+      in
+      let names =
+        List.mapi (fun i id -> (Fmt.str "@d%d" i, Sqlite3.Data.INT id)) doc_ids
+      in
+      with_db (fun db ->
+          fold_stmt db
+            (Fmt.str
+               {|
     SELECT word.word, COUNT(*)
     FROM position
     JOIN word ON word.id = position.word_id
+    WHERE position.doc_id IN (%s)
     GROUP BY position.word_id
     ORDER BY COUNT(*) DESC, word.word ASC
     |}
-        (fun acc data ->
-           let word = Data.to_string_exn data.(0) in
-           let count = Data.to_int_exn data.(1) in
-           if String.for_all (fun c -> c = ' ' || c = '\t' || c = '\n' || c = '\r') word then (
-             acc
-           ) else (
-             (word, count) :: acc
-           )
+               placeholders)
+            ~names
+            (fun acc data ->
+               let word = Data.to_string_exn data.(0) in
+               let count = Data.to_int_exn data.(1) in
+               if String.for_all (fun c -> c = ' ' || c = '\t' || c = '\n' || c = '\r') word then (
+                 acc
+               ) else (
+                 (word, count) :: acc
+               )
+            )
+            []
+          |> List.rev
         )
-        []
-      |> List.rev
     )

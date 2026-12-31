@@ -436,6 +436,11 @@ module State = struct
   let marked_document_paths (t : t) =
     t.documents_marked
 
+  let all_documents (t : t) : Document.t Seq.t =
+    t.all_documents
+    |> String_map.to_seq
+    |> Seq.map snd
+
   let all_document_paths (t : t) : string Seq.t =
     t.all_documents
     |> String_map.to_seq

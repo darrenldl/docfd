@@ -51,6 +51,8 @@ module State : sig
 
   val unusable_document_paths : t -> string Seq.t
 
+  val all_documents : t -> Document.t Seq.t
+
   val all_document_paths : t -> string Seq.t
 
   val marked_document_paths : t -> String_set.t
