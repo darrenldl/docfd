@@ -65,3 +65,14 @@ Stdin and path both specified:
   $ docfd --cache-dir .cache-shared --list-indexed-words words.txt
   3 b
   1 a
+
+--list-indexed-words (unicode whitespace token ignored):
+  $ printf 'a\302\240a\n' > nbsp.txt
+  $ docfd --cache-dir .cache-nbsp --list-indexed-words nbsp.txt
+  2 a
+
+--list-indexed-words (many files):
+  $ mkdir many
+  $ i=1; while [ $i -le 1001 ]; do echo word > many/f$i.txt; i=$((i+1)); done
+  $ docfd --cache-dir .cache-many --list-indexed-words many
+  1001 word
