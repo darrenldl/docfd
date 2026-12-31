@@ -61,3 +61,7 @@ Stdin and path both specified:
   $ docfd --cache-dir .cache-words2 --list-indexed-words words.txt
   3 b
   1 a
+  $ docfd --cache-dir .cache-shared --index-only abcd.txt > /dev/null 2>&1
+  $ docfd --cache-dir .cache-shared --list-indexed-words words.txt
+  3 b
+  1 a

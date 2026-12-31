@@ -1540,40 +1540,56 @@ let links ~doc_id : Link.t array =
 
 let word_freq_counts ~doc_ids : (string * int) list =
   let open Sqlite3_pool in
+  let rec chunks n l =
+    if l = [] then []
+    else
+      let rec take n l acc =
+        match n, l with
+        | 0, _ | _, [] -> (List.rev acc, l)
+        | n, x :: xs -> take (n - 1) xs (x :: acc)
+      in
+      let chunk, rest = take n l [] in
+      chunk :: chunks n rest
+  in
   match doc_ids with
   | [] -> []
   | _ -> (
-      let placeholders =
-        doc_ids
-        |> List.mapi (fun i _ -> Fmt.str "@d%d" i)
-        |> String.concat ","
-      in
-      let names =
-        List.mapi (fun i id -> (Fmt.str "@d%d" i, Sqlite3.Data.INT id)) doc_ids
-      in
+      let tbl = Hashtbl.create 256 in
       with_db (fun db ->
-          fold_stmt db
-            (Fmt.str
-               {|
+          List.iter (fun chunk ->
+              let placeholders =
+                chunk
+                |> List.mapi (fun i _ -> Fmt.str "@d%d" i)
+                |> String.concat ","
+              in
+              let names =
+                List.mapi (fun i id -> (Fmt.str "@d%d" i, Sqlite3.Data.INT id)) chunk
+              in
+              iter_stmt db
+                (Fmt.str
+                   {|
     SELECT word.word, COUNT(*)
     FROM position
     JOIN word ON word.id = position.word_id
     WHERE position.doc_id IN (%s)
     GROUP BY position.word_id
-    ORDER BY COUNT(*) DESC, word.word ASC
     |}
-               placeholders)
-            ~names
-            (fun acc data ->
-               let word = Data.to_string_exn data.(0) in
-               let count = Data.to_int_exn data.(1) in
-               if String.for_all (fun c -> c = ' ' || c = '\t' || c = '\n' || c = '\r') word then (
-                 acc
-               ) else (
-                 (word, count) :: acc
-               )
+                   placeholders)
+                ~names
+                (fun data ->
+                   let word = Data.to_string_exn data.(0) in
+                   let count = Data.to_int_exn data.(1) in
+                   if not (String.for_all (fun c -> c = ' ' || c = '\t' || c = '\n' || c = '\r') word) then (
+                     let prev = Option.value ~default:0 (Hashtbl.find_opt tbl word) in
+                     Hashtbl.replace tbl word (prev + count)
+                   )
+                )
             )
-            []
-          |> List.rev
-        )
+            (chunks 500 doc_ids)
+        );
+      Hashtbl.to_seq tbl
+      |> List.of_seq
+      |> List.sort (fun (w1, c1) (w2, c2) ->
+          let c = Int.compare c2 c1 in
+          if c <> 0 then c else String.compare w1 w2)
     )
